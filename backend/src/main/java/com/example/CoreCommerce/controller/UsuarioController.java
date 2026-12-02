@@ -1,7 +1,9 @@
 package com.example.CoreCommerce.controller;
-import com.example.CoreCommerce.security.JwtService;
+
+import com.example.CoreCommerce.dto.Logout;
 import com.example.CoreCommerce.dto.TokenResponseDTO;
 import com.example.CoreCommerce.dto.UsuarioDTO;
+import com.example.CoreCommerce.security.JwtService;
 import com.example.CoreCommerce.service.RefreshTokenService;
 import com.example.CoreCommerce.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class UsuarioController {
 
     @Autowired
-    UsuarioService usuarioService;
+    private UsuarioService usuarioService;
 
     @Autowired
     private AuthenticationManager authenticationManager;
@@ -27,14 +29,15 @@ public class UsuarioController {
     private JwtService jwtService;
 
     @PostMapping("/auth/register")
-    public UsuarioDTO cadastrar(@RequestBody UsuarioDTO usuarioDTO){
+    public UsuarioDTO cadastrar(@RequestBody UsuarioDTO usuarioDTO) {
         return usuarioService.cadastrar(usuarioDTO);
     }
 
     @PostMapping("/auth/login")
-    public ResponseEntity<TokenResponseDTO> login(@RequestBody UsuarioDTO usuarioDTO){
+    public ResponseEntity<TokenResponseDTO> login(@RequestBody UsuarioDTO usuarioDTO) {
 
-        var usernamePassword = new UsernamePasswordAuthenticationToken(usuarioDTO.email(), usuarioDTO.senha());
+        var usernamePassword = new UsernamePasswordAuthenticationToken(
+                usuarioDTO.email(), usuarioDTO.senha());
         authenticationManager.authenticate(usernamePassword);
 
         UsuarioDTO usuario = usuarioService.logar(usuarioDTO);
@@ -42,13 +45,19 @@ public class UsuarioController {
         String tokenJwt = jwtService.gerarToken(usuario.email());
         String refreshTokenString = null;
 
-        if(usuarioDTO.rememberMe() != null && usuarioDTO.rememberMe()) {
-            RefreshToken refreshToken = refreshTokenService.criarRefreshToken(usuario.email());
-            refreshTokenString = refreshToken.getToken();
+        if (Boolean.TRUE.equals(usuarioDTO.rememberMe())) {
+            refreshTokenString = refreshTokenService.criarRefreshToken(usuario.email());
         }
 
-        return ResponseEntity.ok(new TokenResponseDTO(tokenJwt, refreshTokenString, usuarioDTO.email()));
+        return ResponseEntity.ok(
+                new TokenResponseDTO(tokenJwt, refreshTokenString, usuario.email()));
+    }
 
-  }
-
+    @PostMapping("/auth/logout")
+    public ResponseEntity<Void> logout(@RequestBody(required = false) Logout body) {
+        if (body != null && body.refreshToken() != null) {
+            refreshTokenService.revogar(body.refreshToken());
+        }
+        return ResponseEntity.noContent().build();
+    }
 }
