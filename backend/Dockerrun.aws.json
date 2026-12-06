@@ -1,7 +1,7 @@
 {
   "AWSEBDockerrunVersion": "1",
   "Image": {
-    "Name": "diogoantuness/gestapro:2.0",
+    "Name": "diogoantuness/gestapro:3.0",
     "Update": "true"
   },
   "Ports": [
