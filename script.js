@@ -1,12 +1,38 @@
 /* ══════════════════════════════════════
-   CONFIGURAÇÃO DA API
-   ↓ Ajuste a URL base conforme necessário
+   CONFIGURAÇÃO DA API (única fonte da verdade)
+   Para trocar de ambiente, altere apenas API.
 ══════════════════════════════════════ */
-const API = 'http://localhost:8080';
+const API = 'http://apigestapro-env.eba-dgvjmfpu.us-east-2.elasticbeanstalk.com';
 
-// Endpoint que troca o refresh token por um novo JWT.
-// ↓ AJUSTE para o endpoint real do seu backend (espera { refreshToken } no body)
-const REFRESH_ENDPOINT = '/api/auth/refresh';
+const ENDPOINTS = {
+  auth: {
+    prefixo:  '/api/auth/',
+    login:    '/api/auth/login',
+    register: '/api/auth/register',
+    refresh:  '/api/auth/refresh'   // espera { refreshToken } no body
+  },
+  clientes: {
+    listar:      '/api/clientes/listar',
+    buscar:      '/api/clientes/buscar',
+    cadastrar:   '/api/clientes/cadastrar/',
+    editarEmail: id => `/api/clientes/editar/email/${id}`,
+    remover:     id => `/api/clientes/${id}`
+  },
+  produtos: {
+    listar:    '/api/produtos/listar',
+    buscar:    '/api/produtos/buscar',
+    cadastrar: '/api/produtos/cadastrar',
+    editar:    id => `/api/produtos/editar/${id}`,
+    remover:   id => `/api/produtos/${id}`
+  },
+  pedidos: {
+    listar: '/api/pedidos/listar',
+    buscar: '/api/pedidos/buscar',
+    criar:  '/api/pedidos',
+    status: id => `/api/pedidos/${id}/status`,
+    itens:  id => `/api/pedidos/${id}/itens`
+  }
+};
 
 /* ══════════════════════════════════════
    SESSÃO (token / refresh token / usuário)
@@ -98,12 +124,6 @@ const paginacao = {
   pedidos:  { pagina: 0, tamanho: 10, totalPaginas: 0, totalElementos: 0 }
 };
 
-const ENDPOINTS_LISTAR = {
-  clientes: '/api/clientes/listar',
-  produtos: '/api/produtos/listar',
-  pedidos:  '/api/pedidos/listar'
-};
-
 /* ══════════════════════════════════════
    REFRESH TOKEN
    Troca o refresh token por um novo JWT.
@@ -119,7 +139,7 @@ function refreshAccessToken() {
 
   refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API}${REFRESH_ENDPOINT}`, {
+      const res = await fetch(`${API}${ENDPOINTS.auth.refresh}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken })
@@ -152,7 +172,7 @@ function refreshAccessToken() {
 ══════════════════════════════════════ */
 async function apiFetch(path, options = {}, _retry = false) {
   // Rotas de autenticação (login/registro/refresh) não passam pela lógica de "sessão expirada"
-  const isAuthPath = path.startsWith('/api/auth/');
+  const isAuthPath = path.startsWith(ENDPOINTS.auth.prefixo);
 
   // 1. Busca o token mais recente (localStorage ou sessionStorage)
   const token = readAuth(TOKEN_KEY) || authToken;
@@ -229,7 +249,7 @@ async function doLogin() {
   }
 
   try {
-    const data = await apiFetch('/api/auth/login', {
+    const data = await apiFetch(ENDPOINTS.auth.login, {
       method: 'POST',
       body: JSON.stringify({ email, senha, rememberMe })
     });
@@ -264,7 +284,7 @@ async function doRegister() {
   }
 
   try {
-    const data = await apiFetch('/api/auth/register', {
+    const data = await apiFetch(ENDPOINTS.auth.register, {
       method: 'POST',
       body: JSON.stringify({ nome, email, cpf, senha })
     });
@@ -326,7 +346,7 @@ function doLogout() {
 // Busca uma página específica de uma entidade ('clientes' | 'produtos' | 'pedidos')
 async function carregarPagina(entidade) {
   const p = paginacao[entidade];
-  const endpoint = ENDPOINTS_LISTAR[entidade];
+  const endpoint = ENDPOINTS[entidade].listar;
 
   try {
     const dados = await apiFetch(`${endpoint}?page=${p.pagina}&size=${p.tamanho}`);
@@ -361,7 +381,7 @@ async function carregarBuscaProdutos() {
       size: p.tamanho
     });
 
-    const dados = await apiFetch(`/api/produtos/buscar?${qs.toString()}`);
+    const dados = await apiFetch(`${ENDPOINTS.produtos.buscar}?${qs.toString()}`);
     const conteudo = Array.isArray(dados) ? dados : (dados.content || dados.data || []);
     state.produtos = conteudo;
 
@@ -393,7 +413,7 @@ async function carregarBuscaClientes() {
       size: p.tamanho
     });
 
-    const dados = await apiFetch(`/api/clientes/buscar?${qs.toString()}`);
+    const dados = await apiFetch(`${ENDPOINTS.clientes.buscar}?${qs.toString()}`);
     const conteudo = Array.isArray(dados) ? dados : (dados.content || dados.data || []);
     state.clientes = conteudo;
 
@@ -425,7 +445,7 @@ async function carregarBuscaPedidos() {
       size: p.tamanho
     });
 
-    const dados = await apiFetch(`/api/pedidos/buscar?${qs.toString()}`);
+    const dados = await apiFetch(`${ENDPOINTS.pedidos.buscar}?${qs.toString()}`);
     const conteudo = Array.isArray(dados) ? dados : (dados.content || dados.data || []);
     state.pedidos = conteudo;
 
@@ -812,7 +832,7 @@ async function criarCliente() {
     : { nome, email, tipoPessoa: 'PESSOA_FISICA', cpf: documento, cnpj: null, endereco };
 
   try {
-    await apiFetch('/api/clientes/cadastrar/', {
+    await apiFetch(ENDPOINTS.clientes.cadastrar, {
       method: 'POST',
       body: JSON.stringify(payload)
     });
@@ -881,7 +901,7 @@ async function salvarEmailCliente() {
   if (!email) { showToast('error', 'Informe um e-mail válido'); return; }
 
   try {
-    await apiFetch(`/api/clientes/editar/email/${id}`, {
+    await apiFetch(ENDPOINTS.clientes.editarEmail(id), {
       method: 'PATCH',
       body: JSON.stringify({ id: parseInt(id), email })
     });
@@ -914,7 +934,7 @@ function removeCliente(id) {
 
 async function executarRemoverCliente(id) {
   try {
-    await apiFetch(`/api/clientes/${id}`, { method: 'DELETE' });
+    await apiFetch(ENDPOINTS.clientes.remover(id), { method: 'DELETE' });
 
     if (state.clientes.length === 1 && paginacao.clientes.pagina > 0) {
       paginacao.clientes.pagina -= 1;
@@ -1007,7 +1027,7 @@ async function criarProduto() {
 
   try {
     if (editingProdutoId) {
-      await apiFetch(`/api/produtos/editar/${editingProdutoId}`, {
+      await apiFetch(ENDPOINTS.produtos.editar(editingProdutoId), {
         method: 'PUT',
         body: JSON.stringify(payload)
       });
@@ -1022,7 +1042,7 @@ async function criarProduto() {
       renderAll();
       showToast('success', 'Produto atualizado!');
     } else {
-      await apiFetch('/api/produtos/cadastrar', {
+      await apiFetch(ENDPOINTS.produtos.cadastrar, {
         method: 'POST',
         body: JSON.stringify(payload)
       });
@@ -1090,7 +1110,7 @@ function removeProduto(id) {
 
 async function executarRemoverProduto(id) {
   try {
-    await apiFetch(`/api/produtos/${id}`, { method: 'DELETE' });
+    await apiFetch(ENDPOINTS.produtos.remover(id), { method: 'DELETE' });
 
     if (state.produtos.length === 1 && paginacao.produtos.pagina > 0) {
       paginacao.produtos.pagina -= 1;
@@ -1223,7 +1243,7 @@ async function executarBuscaClientePedido(termoBruto) {
   const qs = new URLSearchParams({ termo: termo, page: 0, size: 8 });
 
   try {
-    const dados = await apiFetch(`/api/clientes/buscar?${qs.toString()}`);
+    const dados = await apiFetch(`${ENDPOINTS.clientes.buscar}?${qs.toString()}`);
 
     if (document.getElementById('pedidoClienteBusca').value.trim() !== termo) return;
 
@@ -1273,7 +1293,7 @@ async function executarBuscaProdutoPedido(termoBruto) {
   const qs = new URLSearchParams({ nome: termo, sku: termo, page: 0, size: 8 });
 
   try {
-    const dados = await apiFetch(`/api/produtos/buscar?${qs.toString()}`);
+    const dados = await apiFetch(`${ENDPOINTS.produtos.buscar}?${qs.toString()}`);
     if (document.getElementById('pedidoProdutoBusca').value.trim() !== termo) return;
 
     const todos = Array.isArray(dados) ? dados : (dados.content || []);
@@ -1404,7 +1424,7 @@ async function criarPedido() {
   if (btnFechar) btnFechar.disabled = true;
 
   try {
-    await apiFetch('/api/pedidos', {
+    await apiFetch(ENDPOINTS.pedidos.criar, {
       method: 'POST',
       body: JSON.stringify(payload)
     });
@@ -1455,7 +1475,7 @@ function confirmarStatusPedido(pedidoId, novoStatus, selectEl) {
 
 async function executarAtualizarStatus(pedidoId, statusPedido, selectEl) {
   try {
-    await apiFetch(`/api/pedidos/${pedidoId}/status`, {
+    await apiFetch(ENDPOINTS.pedidos.status(pedidoId), {
       method: 'PATCH',
       body: JSON.stringify({ statusPedido })
     });
@@ -1483,7 +1503,7 @@ async function verItensPedido(pedidoId) {
   openModal('modalItensPedido');
 
   try {
-    const itens = await apiFetch(`/api/pedidos/${pedidoId}/itens`);
+    const itens = await apiFetch(ENDPOINTS.pedidos.itens(pedidoId));
     const tbody = document.getElementById('tabelaItensPedido');
 
     if (!itens || !itens.length) {
