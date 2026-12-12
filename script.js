@@ -2,7 +2,7 @@
    CONFIGURAÇÃO DA API (única fonte da verdade)
    Para trocar de ambiente, altere apenas API.
 ══════════════════════════════════════ */
-const API = 'http://apigestapro-env.eba-dgvjmfpu.us-east-2.elasticbeanstalk.com';
+const API = 'd300kwc9z0kczw.cloudfront.net';
 
 const ENDPOINTS = {
   auth: {
