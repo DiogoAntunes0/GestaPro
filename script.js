@@ -188,7 +188,7 @@ async function apiFetch(path, options = {}, _retry = false) {
   }
 
   // 4. Dispara a requisição
-  const res = await fetch(`${API}${path}`, { ...options, headers });
+  const res = await fetch(`${API}${path}`, { cache: 'no-store', ...options, headers });
 
   // 5. Se o Spring Security barrar (401 ou 403): tenta renovar com o refresh token;
   //    se não der, desloga o usuário
@@ -311,10 +311,12 @@ function loginSuccess(user, opts = {}) {
   document.getElementById('userNameDisplay').textContent = nome;
 
   loadAll();
+  iniciarAutoRefresh();
   if (!opts.silent) showToast('success', `Bem-vindo, ${nome.split(' ')[0]}! 👋`);
 }
 
 function doLogout() {
+  pararAutoRefresh();
   authToken = null;
   state.currentUser = null;
   state.clientes = [];
@@ -346,7 +348,7 @@ function doLogout() {
 ══════════════════════════════════════ */
 
 // Busca uma página específica de uma entidade ('clientes' | 'produtos' | 'pedidos')
-async function carregarPagina(entidade) {
+async function carregarPagina(entidade, silencioso = false) {
   const p = paginacao[entidade];
   const endpoint = ENDPOINTS[entidade].listar;
 
@@ -367,13 +369,14 @@ async function carregarPagina(entidade) {
       atualizarControlesPaginacao(entidade, { number: 0, totalPages: 1, first: true, last: true });
     }
   } catch (err) {
+    if (silencioso) return;
     state[entidade] = [];
     showToast('error', `Erro ao carregar ${entidade}`);
   }
 }
 
 /* ── Busca paginada de produtos por nome/sku (backend) ── */
-async function carregarBuscaProdutos() {
+async function carregarBuscaProdutos(silencioso = false) {
   const p = paginacao.produtos;
   try {
     const qs = new URLSearchParams({
@@ -398,13 +401,14 @@ async function carregarBuscaProdutos() {
     const semResultado = document.getElementById('semResultadoProdutos');
     if (semResultado) semResultado.classList.toggle('hidden', conteudo.length > 0);
   } catch (err) {
+    if (silencioso) return;
     state.produtos = [];
     showToast('error', 'Erro ao buscar produtos');
   }
 }
 
 /* ── Busca paginada de clientes (backend) ── */
-async function carregarBuscaClientes() {
+async function carregarBuscaClientes(silencioso = false) {
   const p = paginacao.clientes;
   try {
     const qs = new URLSearchParams({
@@ -430,13 +434,14 @@ async function carregarBuscaClientes() {
     const semResultado = document.getElementById('semResultadoClientes');
     if (semResultado) semResultado.classList.toggle('hidden', conteudo.length > 0);
   } catch (err) {
+    if (silencioso) return;
     state.clientes = [];
     showToast('error', 'Erro ao buscar clientes');
   }
 }
 
 /* ── Busca paginada de pedidos (backend) ── */
-async function carregarBuscaPedidos() {
+async function carregarBuscaPedidos(silencioso = false) {
   const p = paginacao.pedidos;
   try {
     const qs = new URLSearchParams({
@@ -462,6 +467,7 @@ async function carregarBuscaPedidos() {
     const semResultado = document.getElementById('semResultadoPedidos');
     if (semResultado) semResultado.classList.toggle('hidden', conteudo.length > 0);
   } catch (err) {
+    if (silencioso) return;
     state.pedidos = [];
     showToast('error', 'Erro ao buscar pedidos');
   }
@@ -576,6 +582,48 @@ function rerenderTabela(entidade) {
   if (entidade === 'pedidos')  renderPedidos();
   renderDashboard();
 }
+
+/* ══════════════════════════════════════
+   ATUALIZAÇÃO AUTOMÁTICA (polling)
+   Recarrega os dados a cada AUTO_REFRESH_MS enquanto o usuário
+   está logado e a aba está visível.
+══════════════════════════════════════ */
+const AUTO_REFRESH_MS = 15000;
+let autoRefreshTimer = null;
+let atualizandoAuto = false;
+
+async function atualizarDadosSilencioso() {
+  if (atualizandoAuto || document.hidden || !state.currentUser || criandoPedido) return;
+  // Não redesenha enquanto o usuário usa um modal ou um select
+  if (document.querySelector('.modal-overlay.open')) return;
+  if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+
+  atualizandoAuto = true;
+  try {
+    await Promise.all([
+      pedidoBuscaAtiva  ? carregarBuscaPedidos(true)  : carregarPagina('pedidos', true),
+      produtoBuscaAtiva ? carregarBuscaProdutos(true) : carregarPagina('produtos', true),
+      clienteBuscaAtiva ? carregarBuscaClientes(true) : carregarPagina('clientes', true)
+    ]);
+    if (state.currentUser) renderAll();
+  } finally {
+    atualizandoAuto = false;
+  }
+}
+
+function iniciarAutoRefresh() {
+  pararAutoRefresh();
+  autoRefreshTimer = setInterval(atualizarDadosSilencioso, AUTO_REFRESH_MS);
+}
+function pararAutoRefresh() {
+  clearInterval(autoRefreshTimer);
+  autoRefreshTimer = null;
+}
+
+// Ao voltar para a aba, atualiza na hora
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) atualizarDadosSilencioso();
+});
 
 async function loadAll() {
   await Promise.all([
