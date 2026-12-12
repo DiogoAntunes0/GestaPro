@@ -1,7 +1,6 @@
 package com.example.CoreCommerce.service;
 
 import com.example.CoreCommerce.dto.ItemPedidoResponseDTO;
-import com.example.CoreCommerce.entity.Pedido;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
@@ -71,7 +70,7 @@ public class EmailService {
         enviadorEmail.send(message);
     }
 
-    @Async // exige @EnableAsync em alguma classe @Configuration (ou na classe principal)
+    @Async
     public void ResetarSenhaPorEmail(String to, String link) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
