@@ -9,7 +9,9 @@ const ENDPOINTS = {
     prefixo:  '/api/auth/',
     login:    '/api/auth/login',
     register: '/api/auth/register',
-    refresh:  '/api/auth/refresh'   // espera { refreshToken } no body
+    refresh:  '/api/auth/refresh',  // espera { refreshToken } no body
+    forgotPassword: '/api/auth/forgot-password',
+    resetPassword:  '/api/auth/reset-password'
   },
   clientes: {
     listar:      '/api/clientes/listar',
