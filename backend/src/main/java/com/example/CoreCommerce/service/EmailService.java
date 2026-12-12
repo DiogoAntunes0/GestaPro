@@ -78,7 +78,7 @@ public class EmailService {
         message.setText("""
                 Recebemos um pedido para redefinir sua senha.
 
-                Clique no link abaixo (válido por 30 minutos):
+                Clique no link abaixo (válido por 10 minutos):
                 %s
 
                 Se você não fez essa solicitação, ignore este e-mail.
