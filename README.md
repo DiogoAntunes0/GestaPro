@@ -86,7 +86,7 @@ As próximas melhorias planejadas são:
 
 O GestaPro é um projeto de desenvolvimento backend voltado à aplicação prática de conceitos de **orientação a objetos, APIs REST, arquitetura em camadas, regras de negócio, segurança, banco de dados relacional e integração por e-mail**.
 
-Além das funcionalidades comerciais, o projeto serve como base para aprofundar conhecimentos em testes, automação e implantação de aplicações Java.
+Além das funcionalidades comerciais, o projeto serve como base para aprofundar conhecimentos em testes, automação e implantação de aplicações Java..
 
 ---
 

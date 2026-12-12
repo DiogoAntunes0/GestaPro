@@ -55,7 +55,7 @@
 
     loading('btnForgot', true, 'Enviar link', 'Enviando...');
     try {
-      await apiFetch('/api/auth/forgot-password', {
+      await apiFetch(ENDPOINTS.auth.forgotPassword, {
         method: 'POST',
         body: JSON.stringify({ email })
       });
@@ -90,7 +90,7 @@
 
     loading('btnReset', true, 'Redefinir senha', 'Salvando...');
     try {
-      await apiFetch('/api/auth/reset-password', {
+      await apiFetch(ENDPOINTS.auth.resetPassword, {
         method: 'POST',
         body: JSON.stringify({ token: resetToken, novaSenha: senha })
       });
