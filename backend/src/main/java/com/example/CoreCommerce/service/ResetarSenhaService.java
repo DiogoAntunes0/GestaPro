@@ -54,7 +54,7 @@ public class ResetarSenhaService {
                 token.setExpiresAt(Instant.now().plus(TOKEN_TTL));
                 tokenRepository.save(token);
 
-                String link = "https://diogoantunes0.github.io/GestaPro/index.html?" + "?token=" + rawToken;
+                String link = "https://diogoantunes0.github.io/GestaPro/index.html" + "?token=" + rawToken;
                 emailService.ResetarSenhaPorEmail(usuario.getEmail(), link);
             };
 
