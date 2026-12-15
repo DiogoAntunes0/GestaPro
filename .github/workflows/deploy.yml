@@ -1,0 +1,57 @@
+name: Pipeline CD - GestaPro Backend
+
+on:
+  workflow_run:
+    workflows: ["Pipeline CI - GestaPro Backend"]
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  cd:
+    name: deploy na AWS
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código aprovado no CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build e Push da imagem de produção
+        working-directory: backend
+        run: |
+          SHA=${{ github.event.workflow_run.head_sha }}
+          docker build -t diogoantuness/gestapro:$SHA -t diogoantuness/gestapro:latest .
+          docker push diogoantuness/gestapro:$SHA
+          docker push diogoantuness/gestapro:latest
+
+      - name: Atualizar tag no docker-compose.yml e gerar ZIP
+        run: |
+          SHA=${{ github.event.workflow_run.head_sha }}
+          sed -i "s|diogoantuness/gestapro:.*|diogoantuness/gestapro:$SHA|g" docker-compose.yml
+          zip -r deploy.zip docker-compose.yml .ebextensions 2>/dev/null || zip deploy.zip docker-compose.yml
+
+      - name: Configurar credenciais AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy
+        uses: aws-actions/aws-elasticbeanstalk-deploy@v1
+        with:
+          aws-region: us-east-2
+          application-name: API GestaPro
+          environment-name: APIGestaPro-env
+          version-label: ${{ github.event.workflow_run.head_sha }}
+          deployment-package-path: deploy.zip
