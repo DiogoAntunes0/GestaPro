@@ -13,6 +13,7 @@ defaults:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    
 
     steps:
       - name: Checkout do código
@@ -41,3 +42,6 @@ jobs:
       - name: Parar e remover contêiner ao finalizar
         if: always()
         run: make down
+
+
+ 

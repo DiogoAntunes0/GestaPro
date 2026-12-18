@@ -75,12 +75,12 @@ A documentação detalhada está **em preparação** e será disponibilizada sep
 
 As próximas melhorias planejadas são:
 
-- [ ] **Testes automatizados:** testes unitários e de integração para regras de negócio e persistência.
-- [ ] **Docker:** containerização da API e preparação do ambiente com PostgreSQL.
+- [✅] **Testes automatizados:** testes unitários e de integração para regras de negócio e persistência.
+- [✅] **Docker:** containerização da API e preparação do ambiente com PostgreSQL.
 - [ ] **CI/CD:** automação do build e da execução de testes.
 - [ ] **Relatórios de vendas:** consultas e consolidação dos resultados comerciais.
 - [ ] **Multi-tenancy:** isolamento de dados por empresa, com estudo de separação por schemas no PostgreSQL.
-- [ ] **Deploy em nuvem:** preparação da aplicação para implantação na AWS.
+- [✅] **Deploy em nuvem:** preparação da aplicação para implantação na AWS.
 
 ## 💡 Aprendizados e objetivos
 
