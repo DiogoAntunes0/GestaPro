@@ -4,7 +4,7 @@ IMAGE_NAME     := gestapro-backend:ci
 CONTAINER_NAME := gestapro-api
 
 test:
-	./mvnw test
+	./mvnw clean package
 
 build:
 	docker build -t $(IMAGE_NAME) .
