@@ -35,6 +35,7 @@ jobs:
           docker push diogoantuness/gestapro:latest
 
       - name: Atualizar tag no docker-compose.yml e gerar ZIP
+        working-directory: backend
         run: |
           SHA=${{ github.event.workflow_run.head_sha }}
           sed -i "s|diogoantuness/gestapro:.*|diogoantuness/gestapro:$SHA|g" docker-compose.yml
@@ -54,4 +55,4 @@ jobs:
           application-name: API GestaPro
           environment-name: APIGestaPro-env
           version-label: ${{ github.event.workflow_run.head_sha }}
-          deployment-package-path: deploy.zip
+          deployment-package-path: backend/deploy.zip
